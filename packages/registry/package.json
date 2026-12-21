@@ -11,6 +11,7 @@
 		"healthcheck": "tsx src/healthcheck.ts",
 		"ingest": "tsx src/ingest/run-ingest.ts",
 		"refresh:countries": "tsx src/ingest/country-index.ts",
+		"refresh:legends": "tsx src/ingest/legends.ts",
 		"test": "tsx --test src/test/*.test.ts",
 		"typecheck": "tsc --noEmit"
 	},

@@ -112,7 +112,8 @@ def build_temp_catalog(
             health_checked_at TEXT,
             layer TEXT,
             geometry_type TEXT,
-            time_json TEXT"""
+            time_json TEXT,
+            legend_url TEXT"""
         if with_optional_columns
         else ""
     )
@@ -212,6 +213,7 @@ def build_temp_catalog(
                 columns["layer"] = entry.get("layer")
                 columns["geometry_type"] = entry.get("geometry_type")
                 columns["time_json"] = entry.get("time_json")
+                columns["legend_url"] = entry.get("legend_url")
             placeholders = ", ".join("?" for _ in columns)
             cursor = conn.execute(
                 f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({placeholders})",
@@ -875,6 +877,18 @@ class TestEntryDetails(unittest.TestCase):
         html_fr = build_details_html(record)
         self.assertIn("État du lien", html_fr)
         self.assertIn("Monde entier", html_fr)
+        self.assertNotIn("légende", html_fr)
+
+    def test_details_link_to_the_legend(self) -> None:
+        record = _dummy_record(
+            "xyz",
+            "https://example.org/{z}/{x}/{y}.png",
+            legend_url="https://example.org/legend.png?a=1&b=2",
+        )
+        i18n.set_language_override("fr")
+        details = build_details_html(record)
+        self.assertIn("<a href='https://example.org/legend.png?a=1&amp;b=2'>", details)
+        self.assertIn("Ouvrir la légende", details)
 
 
 class TestCatalogContractV11(unittest.TestCase):

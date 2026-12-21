@@ -85,6 +85,7 @@ Les codes et noms des pays viennent de `assets/polygons/country-index.json`, et 
 | `time` | `{ offset_days?, step?, format? }` | Non* | Date substituée à `{time}` dans `url` et `archive_target`. Obligatoire quand l'un des deux contient `{time}`, interdit sinon (section 7). |
 | `priority` | `number` | Non | Entier de `-10` à `10` (défaut `0`). Coup de pouce éditorial : à pertinence égale, les valeurs hautes sont listées en premier. Laissez `0` sauf pour une couche de référence qu'un cartographe d'urgence veut voir d'abord. |
 | `data_date` | `string` | Non | Millésime ou fréquence de mise à jour en texte libre, affiché avant le chargement (ex. `2021`, `updated daily`). |
+| `legend_url` | `string` | Non | Image de légende d'une couche raster. En général, ne le mettez pas : `npm run refresh:legends` la trouve sur les serveurs WMS et WMTS. |
 | `for_each_country` | `Array<string> \| 'all'` | Non | Codes ISO alpha-3 : développe l'entrée en une couche par pays (voir section 1). |
 
 ---

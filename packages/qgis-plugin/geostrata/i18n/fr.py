@@ -36,6 +36,7 @@ TRANSLATIONS: Dict[str, str] = {
     "Format": "Format",
     "Coverage": "Couverture",
     "Data date": "Date des données",
+    "Open the legend": "Ouvrir la légende",
     "Link status": "État du lien",
     "Working": "Fonctionnel",
     "Not checked yet": "Pas encore vérifié",

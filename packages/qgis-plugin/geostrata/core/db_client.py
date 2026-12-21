@@ -123,6 +123,8 @@ class CatalogSourceRecord:
     geometry_type: Optional[str] = None
     # Time template ({time} in `url` / `archive_target`), see uri_builder.resolve_time_value().
     time: Optional[Dict[str, Any]] = None
+    # Image explaining the colours of the layer, published by its server.
+    legend_url: Optional[str] = None
 
     @property
     def is_worldwide(self) -> bool:
@@ -168,6 +170,7 @@ class CatalogSourceRecord:
             layer=_optional_text(data.get("layer")),
             geometry_type=_optional_geometry_type(data.get("geometry_type")),
             time=_optional_time_spec(data.get("time")),
+            legend_url=_optional_text(data.get("legend_url")),
         )
 
     def localized_name(self, lang: Optional[str] = None) -> str:
@@ -462,6 +465,7 @@ _OPTIONAL_COLUMN_DEFAULTS: Dict[str, Any] = {
     "layer": None,
     "geometry_type": None,
     "time_json": None,
+    "legend_url": None,
 }
 
 _WORLD_BBOX: Tuple[float, float, float, float] = (-180.0, -90.0, 180.0, 90.0)
@@ -739,4 +743,5 @@ class CatalogDatabaseClient:
             layer=_optional_text(_row_value(row, "layer")),
             geometry_type=_optional_geometry_type(_row_value(row, "geometry_type")),
             time=_optional_time_spec(_row_value(row, "time_json")),
+            legend_url=_optional_text(_row_value(row, "legend_url")),
         )

@@ -144,6 +144,11 @@ export const CatalogEntrySchema = z
 		priority: z.number().int().min(-10).max(10).default(0),
 		/** Free-text vintage or refresh rate of the data, e.g. "2021" or "updated daily". */
 		data_date: z.string().min(1).optional(),
+		/**
+		 * Image (PNG, JPEG or SVG) explaining the colours of the layer. Optional: when absent,
+		 * the build takes it from assets/legends.json, see src/ingest/legends.ts.
+		 */
+		legend_url: z.string().url().optional(),
 	})
 	.refine(
 		function validateArchiveTarget(entry) {

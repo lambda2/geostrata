@@ -66,7 +66,7 @@ Les codes et noms des pays viennent de `assets/polygons/country-index.json`, et 
 | `name` | `string` | Oui | Titre par défaut en anglais affiché dans QGIS (`Ctrl+K`). |
 | `description` | `string` | Non | Description par défaut en anglais (indexée dans FTS5). |
 | `i18n` | `Record<string, { name?: string, description?: string }>` | Non | Traductions localisées indexées par code langue ISO-2 (ex: `i18n.fr.name`, `i18n.fr.description`). Toutes les langues sont également indexées dans FTS5. |
-| `type` | `SourceType` | Oui | `'xyz' \| 'tms' \| 'wms' \| 'wmts' \| 'wfs' \| 'vectortile' \| 'cog' \| 'vrt' \| 'fgb' \| 'geojson' \| 'archive' \| 'overpass' \| 'arcgisfeatureserver' \| 'arcgismapserver'` |
+| `type` | `SourceType` | Oui | `'xyz' \| 'tms' \| 'wms' \| 'wmts' \| 'wfs' \| 'vectortile' \| 'cog' \| 'vrt' \| 'fgb' \| 'pmtiles' \| 'geojson' \| 'archive' \| 'overpass' \| 'arcgisfeatureserver' \| 'arcgismapserver'` |
 | `category` | `SourceCategory` | Oui | `'basemap' \| 'elevation' \| 'hydrography' \| 'transport' \| 'admin' \| 'buildings' \| 'landuse' \| 'imagery' \| 'utilities' \| 'crisis' \| 'population' \| 'health' \| 'hazard' \| 'weather'` |
 | `url` | `string` | Oui | URL du flux, chemin `/vsicurl/https://...`, point d'accès ArcGIS REST, ou requête/expression Overpass. Peut contenir `{time}` (section 7). |
 | `crs` | `string` | Non | Code EPSG (défaut : `'EPSG:4326'`). |
@@ -85,6 +85,7 @@ Les codes et noms des pays viennent de `assets/polygons/country-index.json`, et 
 | `time` | `{ offset_days?, step?, format? }` | Non* | Date substituée à `{time}` dans `url` et `archive_target`. Obligatoire quand l'un des deux contient `{time}`, interdit sinon (section 7). |
 | `priority` | `number` | Non | Entier de `-10` à `10` (défaut `0`). Coup de pouce éditorial : à pertinence égale, les valeurs hautes sont listées en premier. Laissez `0` sauf pour une couche de référence qu'un cartographe d'urgence veut voir d'abord. |
 | `data_date` | `string` | Non | Millésime ou fréquence de mise à jour en texte libre, affiché avant le chargement (ex. `2021`, `updated daily`). |
+| `legend_url` | `string` | Non | Image de légende d'une couche raster. En général, ne le mettez pas : `npm run refresh:legends` la trouve sur les serveurs WMS et WMTS. |
 | `for_each_country` | `Array<string> \| 'all'` | Non | Codes ISO alpha-3 : développe l'entrée en une couche par pays (voir section 1). |
 
 ---
@@ -105,6 +106,14 @@ GDAL et OGR permettent de lire des fichiers distants par requêtes HTTP `Range` 
   ```yaml
   type: fgb
   url: /vsicurl/https://example.org/data/boundaries.fgb
+  ```
+
+### PMTiles (`type: pmtiles`)
+- Tuiles vectorielles dans un seul fichier, lues par le pilote PMTiles de GDAL avec des requêtes HTTP partielles. Le plugin ajoute `ZOOM_LEVEL_AUTO=YES` : une vue dézoomée lit quelques tuiles de petit zoom, pas toutes celles du zoom maximal. `layer` choisit la couche du fichier :
+  ```yaml
+  type: pmtiles
+  url: https://example.org/data/coverage.pmtiles
+  layer: couverture
   ```
 
 ---

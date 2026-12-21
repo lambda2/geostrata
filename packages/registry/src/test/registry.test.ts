@@ -13,6 +13,7 @@ import {
 	resolveSourcesTableName,
 	selectHealthRows,
 } from '../healthcheck.js'
+import { legendCandidate, legendFromCapabilities } from '../ingest/legends.js'
 import { CatalogEntrySchema } from '../schema.js'
 import { formatTimeValue, resolveTimePlaceholder } from '../time.js'
 
@@ -326,6 +327,7 @@ sources:
     type: cog
     category: elevation
     url: /vsicurl/https://example.org/dem.tif
+    legend_url: https://example.org/dem-legend.png
     tags: [dem, altitude]
   - id: "{iso2}-hot-roads"
     for_each_country: [TZA, FJI]
@@ -369,7 +371,7 @@ const VIEW_COLUMNS = [
 	'country_iso', 'min_x', 'min_y', 'max_x', 'max_y', 'area_deg2', 'geom_wkt', 'tags_json',
 	'search_text', 'license', 'attribution', 'style_qml', 'min_zoom', 'max_zoom',
 	'archive_target', 'priority', 'data_date', 'health_status', 'health_checked_at',
-	'layer', 'geometry_type', 'time_json',
+	'layer', 'geometry_type', 'time_json', 'legend_url',
 ]
 
 describe('build round-trip', function buildSuite() {
@@ -441,6 +443,17 @@ describe('build round-trip', function buildSuite() {
 		const arcgis = db.prepare("SELECT * FROM sources WHERE id = 'arcgis-hospitals'").get() as Record<string, unknown>
 		assert.equal(arcgis.type, 'arcgismapserver')
 		assert.equal(arcgis.layer, '4')
+	})
+
+	test('legend_url comes from the YAML, and stays empty when nothing is known', function legends() {
+		const dem = db.prepare("SELECT legend_url FROM sources WHERE id = 'world-dem'").get() as {
+			legend_url: string | null
+		}
+		assert.equal(dem.legend_url, 'https://example.org/dem-legend.png')
+		const roads = db.prepare("SELECT legend_url FROM sources WHERE id = 'tz-hot-roads'").get() as {
+			legend_url: string | null
+		}
+		assert.equal(roads.legend_url, null)
 	})
 
 	test('styles and footprints are stored once and read back through the view', function sharedTexts() {
@@ -595,5 +608,86 @@ describe('build round-trip', function buildSuite() {
 		assert.throws(function buildDuplicates() {
 			buildCatalog({ sourcesDir, distDir: path.join(workDir, 'duplicate-dist'), quiet: true })
 		}, /Duplicate source id "world-dem"/)
+	})
+})
+
+const WMS_CAPABILITIES = `<WMS_Capabilities><Capability><Layer><Name>root</Name>
+<Style><Name>default</Name><LegendURL><Format>image/png</Format>
+<OnlineResource xlink:href="https://example.org/root.png"/></LegendURL></Style>
+<Layer><Name>rain</Name><Title>Rain</Title>
+<Style><Name>dark</Name><LegendURL><Format>image/png</Format>
+<OnlineResource xlink:type="simple" xlink:href="https://example.org/legend?layer=rain&amp;style=dark"/></LegendURL></Style>
+<Style><Name>default</Name><LegendURL><Format>image/png</Format>
+<OnlineResource xlink:href="https://example.org/legend?layer=rain&amp;style=default"/></LegendURL></Style>
+<Layer><Name>child</Name></Layer>
+</Layer></Layer></Capability></WMS_Capabilities>`
+
+const WMTS_CAPABILITIES = `<Capabilities><Contents><Layer><ows:Title>Pop</ows:Title>
+<ows:Identifier>GPW</ows:Identifier>
+<Style isDefault="true"><ows:Identifier>default</ows:Identifier>
+<LegendURL format="image/svg+xml" xlink:role="http://earthdata.nasa.gov/gibs/legend-type/vertical" xlink:href="https://example.org/GPW_V.svg"/>
+<LegendURL format="image/png" xlink:role="http://earthdata.nasa.gov/gibs/legend-type/horizontal" xlink:href="https://example.org/GPW_H.png"/>
+<LegendURL format="image/png" xlink:role="http://earthdata.nasa.gov/gibs/legend-type/vertical" xlink:href="https://example.org/GPW_V.png"/>
+</Style><TileMatrixSetLink><TileMatrixSet>GoogleMapsCompatible_Level7</TileMatrixSet></TileMatrixSetLink>
+</Layer><Layer><ows:Identifier>NoLegend</ows:Identifier><Style><ows:Identifier>default</ows:Identifier></Style></Layer>
+</Contents></Capabilities>`
+
+describe('legends found on the servers', function legendSuite() {
+	test('WMS: the LegendURL of the requested style, ignoring parent and child layers', function wmsLegend() {
+		assert.equal(
+			legendFromCapabilities(WMS_CAPABILITIES, 'wms', 'rain', 'dark'),
+			'https://example.org/legend?layer=rain&style=dark',
+		)
+		assert.equal(
+			legendFromCapabilities(WMS_CAPABILITIES, 'wms', 'rain', ''),
+			'https://example.org/legend?layer=rain&style=default',
+		)
+		assert.equal(legendFromCapabilities(WMS_CAPABILITIES, 'wms', 'child', ''), null)
+		assert.equal(legendFromCapabilities(WMS_CAPABILITIES, 'wms', 'missing', ''), null)
+	})
+
+	test('WMTS: a PNG first, vertical first', function wmtsLegend() {
+		assert.equal(
+			legendFromCapabilities(WMTS_CAPABILITIES, 'wmts', 'GPW', 'default'),
+			'https://example.org/GPW_V.png',
+		)
+		assert.equal(legendFromCapabilities(WMTS_CAPABILITIES, 'wmts', 'NoLegend', 'default'), null)
+	})
+
+	test('candidates: WMS with a GetLegendGraphic fallback, RESTful WMTS tiles, no imagery', function candidates() {
+		const wms = legendCandidate({
+			id: 'rain',
+			type: 'wms',
+			category: 'weather',
+			url: 'https://example.org/wms?SERVICE=WMS&VERSION=1.3.0&LAYERS=rain&STYLES=dark&FORMAT=image/png&TIME={time}',
+		})
+		assert.equal(wms?.layer, 'rain')
+		assert.equal(wms?.style, 'dark')
+		assert.equal(
+			wms?.capabilitiesUrl,
+			'https://example.org/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0',
+		)
+		assert.match(String(wms?.getLegendGraphicUrl), /REQUEST=GetLegendGraphic.*LAYER=rain&STYLE=dark/)
+		const tiles = legendCandidate({
+			id: 'gpw',
+			type: 'xyz',
+			category: 'population',
+			url: 'https://example.org/wmts/epsg3857/best/GPW/default/default/GoogleMapsCompatible_Level7/{z}/{y}/{x}.png',
+		})
+		assert.equal(tiles?.capabilitiesUrl, 'https://example.org/wmts/epsg3857/best/1.0.0/WMTSCapabilities.xml')
+		assert.equal(tiles?.layer, 'GPW')
+		assert.equal(
+			legendCandidate({ id: 'osm', type: 'xyz', category: 'basemap', url: 'https://tile.example.org/{z}/{x}/{y}.png' }),
+			null,
+		)
+		assert.equal(
+			legendCandidate({
+				id: 'ortho',
+				type: 'wms',
+				category: 'imagery',
+				url: 'https://example.org/wms?LAYERS=ortho',
+			}),
+			null,
+		)
 	})
 })

@@ -1,0 +1,51 @@
+# Couverture mobile théorique 4G de l'Arcep (« Mon réseau mobile »), un fichier par opérateur.
+# L'Arcep publie des GeoPackage compressés en 7z (100 à 350 Mo) avec le trimestre dans le nom :
+# .github/workflows/arcep-coverage.yml les convertit en PMTiles à chaque nouvelle publication et
+# les dépose dans la release `data-arcep-coverage` de ce dépôt, à une adresse stable.
+defaults:
+  category: utilities
+  type: pmtiles
+  layer: couverture
+  style_file: mobile-coverage.qml
+  country_iso: FR
+  bbox: [-5.2, 41.3, 9.6, 51.1]
+  license: Licence Ouverte / Etalab 2.0
+  attribution: © Arcep, Mon réseau mobile
+  tags: [arcep, couverture mobile, mobile coverage, 4g, réseau mobile, téléphone, data, france]
+sources:
+  - id: fr-arcep-4g-orange
+    name: Arcep - Orange 4G Mobile Coverage (Mainland France)
+    description: Theoretical 4G data coverage of Orange in mainland France, in three levels (very good, good, limited), from Arcep's "Mon réseau mobile" quarterly publication.
+    url: https://github.com/lambda2/geostrata/releases/download/data-arcep-coverage/arcep-4g-orange.pmtiles
+    tags: [orange]
+    i18n:
+      fr:
+        name: Arcep - Couverture 4G Orange (métropole)
+        description: Couverture théorique 4G (internet mobile) de Orange en France métropolitaine, en trois niveaux (très bonne, bonne, limitée), d'après la publication trimestrielle « Mon réseau mobile » de l'Arcep.
+  - id: fr-arcep-4g-sfr
+    name: Arcep - SFR 4G Mobile Coverage (Mainland France)
+    description: Theoretical 4G data coverage of SFR in mainland France, in three levels (very good, good, limited), from Arcep's "Mon réseau mobile" quarterly publication.
+    url: https://github.com/lambda2/geostrata/releases/download/data-arcep-coverage/arcep-4g-sfr.pmtiles
+    tags: [sfr]
+    i18n:
+      fr:
+        name: Arcep - Couverture 4G SFR (métropole)
+        description: Couverture théorique 4G (internet mobile) de SFR en France métropolitaine, en trois niveaux (très bonne, bonne, limitée), d'après la publication trimestrielle « Mon réseau mobile » de l'Arcep.
+  - id: fr-arcep-4g-bouygues
+    name: Arcep - Bouygues Telecom 4G Mobile Coverage (Mainland France)
+    description: Theoretical 4G data coverage of Bouygues Telecom in mainland France, in three levels (very good, good, limited), from Arcep's "Mon réseau mobile" quarterly publication.
+    url: https://github.com/lambda2/geostrata/releases/download/data-arcep-coverage/arcep-4g-bouygues.pmtiles
+    tags: [bouygues]
+    i18n:
+      fr:
+        name: Arcep - Couverture 4G Bouygues Telecom (métropole)
+        description: Couverture théorique 4G (internet mobile) de Bouygues Telecom en France métropolitaine, en trois niveaux (très bonne, bonne, limitée), d'après la publication trimestrielle « Mon réseau mobile » de l'Arcep.
+  - id: fr-arcep-4g-free
+    name: Arcep - Free Mobile 4G Mobile Coverage (Mainland France)
+    description: Theoretical 4G data coverage of Free Mobile in mainland France, in three levels (very good, good, limited), from Arcep's "Mon réseau mobile" quarterly publication.
+    url: https://github.com/lambda2/geostrata/releases/download/data-arcep-coverage/arcep-4g-free.pmtiles
+    tags: [free]
+    i18n:
+      fr:
+        name: Arcep - Couverture 4G Free Mobile (métropole)
+        description: Couverture théorique 4G (internet mobile) de Free Mobile en France métropolitaine, en trois niveaux (très bonne, bonne, limitée), d'après la publication trimestrielle « Mon réseau mobile » de l'Arcep.

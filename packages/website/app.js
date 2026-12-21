@@ -85,6 +85,7 @@
 				theme: 'Thème',
 				format: 'Format',
 				dataDate: 'Date des données',
+				legend: 'Légende',
 				linkStatus: 'État du lien',
 				statusOk: 'Répond',
 				statusDegraded: 'Lent ou instable',
@@ -116,6 +117,7 @@
 				theme: 'Theme',
 				format: 'Format',
 				dataDate: 'Data date',
+				legend: 'Legend',
 				linkStatus: 'Link status',
 				statusOk: 'Responding',
 				statusDegraded: 'Slow or unstable',
@@ -370,7 +372,7 @@
 			return t === 'cog' || t === 'vrt'
 		}
 		if (filterValue === 'fgb') {
-			return t === 'fgb' || t === 'geojson' || t === 'archive'
+			return t === 'fgb' || t === 'geojson' || t === 'archive' || t === 'pmtiles'
 		}
 		return t === filterValue.toLowerCase()
 	}
@@ -697,6 +699,13 @@
 			(item.data_date ? '<dt>' + escapeHtml(TEXT.dataDate) + '</dt><dd>' + escapeHtml(item.data_date) + '</dd>' : '') +
 			(linkStatus ? '<dt>' + escapeHtml(TEXT.linkStatus) + '</dt><dd>' + escapeHtml(linkStatus) + '</dd>' : '') +
 			'</dl>' +
+			(item.legend_url
+				? '<h3>' +
+					escapeHtml(TEXT.legend) +
+					'</h3><img class="modal-legend" loading="lazy" alt="" src="' +
+					escapeHtml(item.legend_url) +
+					'">'
+				: '') +
 			'<h3>' +
 			escapeHtml(TEXT.findInQgis) +
 			' (<kbd>Ctrl</kbd>+<kbd>K</kbd>)</h3>' +

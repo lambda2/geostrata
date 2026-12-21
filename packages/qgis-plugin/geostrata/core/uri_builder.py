@@ -166,7 +166,7 @@ def needs_local_copy(entry: CatalogSourceRecord) -> bool:
       inside (minutes for 100 MB, never ending for gigabytes).
     * ``geojson``: the driver must download and parse the whole document to open it.
 
-    FlatGeobuf, COG and VRT stay streamed: they are designed for HTTP range requests
+    FlatGeobuf, PMTiles, COG and VRT stay streamed: they are designed for HTTP range requests
     (spatial index / internal tiles and overviews), so only the bytes of the visible
     extent are fetched, whatever the file size. Services (WMS, WFS, XYZ, ArcGIS...) are
     never downloaded.
@@ -440,6 +440,23 @@ def build_provider_uri(
             uri = f"/vsicurl/{raw_url}"
         return ResolvedLayerSpec(
             uri=uri + _ogr_sublayer_suffix(entry),
+            provider="ogr",
+            layer_kind="vector",
+            display_name=display_title,
+        )
+
+    if source_type == "pmtiles":
+        # GDAL's PMTiles driver, streamed like FlatGeobuf. ZOOM_LEVEL_AUTO picks the tile
+        # zoom from the spatial filter QGIS sets to the canvas extent, so a zoomed-out
+        # view reads a few low-zoom tiles instead of every tile of the highest zoom.
+        if local_path:
+            uri = local_path
+        elif raw_url.startswith("/vsicurl/"):
+            uri = raw_url
+        else:
+            uri = f"/vsicurl/{raw_url}"
+        return ResolvedLayerSpec(
+            uri=uri + _ogr_sublayer_suffix(entry) + "|option:ZOOM_LEVEL_AUTO=YES",
             provider="ogr",
             layer_kind="vector",
             display_name=display_title,

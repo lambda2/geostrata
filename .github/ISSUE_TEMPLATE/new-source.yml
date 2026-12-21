@@ -32,6 +32,7 @@ body:
         - fgb
         - geojson
         - vectortile
+        - pmtiles
         - archive
         - overpass
     validations:

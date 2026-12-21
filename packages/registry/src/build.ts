@@ -78,6 +78,7 @@ interface CompiledCatalogRow {
 	time_json: string | null
 	priority: number
 	data_date: string | null
+	legend_url: string | null
 	health_status: string
 	health_checked_at: string | null
 	/** Boxes indexed in the R-Tree: the bounding box, or the boxes of a country in several pieces. */
@@ -160,6 +161,16 @@ function loadSynonymsDictionary(assetsDir: string): SynonymsDictionary {
 	const synonymsPath = path.join(assetsDir, 'i18n', 'synonyms.json')
 	const rawJson = fs.readFileSync(synonymsPath, 'utf-8')
 	return JSON.parse(rawJson) as SynonymsDictionary
+}
+
+/** Legend images found on the servers by `npm run refresh:legends`, keyed by source id. */
+type LegendIndex = Record<string, string>
+
+function loadLegendIndex(assetsDir: string): LegendIndex {
+	const legendsPath = path.join(assetsDir, 'legends.json')
+	return fs.existsSync(legendsPath)
+		? (JSON.parse(fs.readFileSync(legendsPath, 'utf-8')) as LegendIndex)
+		: {}
 }
 
 function loadCountryIndex(assetsDir: string): CountryIndex {
@@ -359,6 +370,7 @@ function compileCatalogEntry(
 	synonyms: SynonymsDictionary,
 	countryPolygons: CountryPolygonsDictionary,
 	healthReport: HealthReport | null,
+	legends: LegendIndex,
 ): CompiledCatalogRow {
 	// An explicit geom_wkt or bbox always wins over the country outline.
 	const countryGeometry =
@@ -462,6 +474,8 @@ function compileCatalogEntry(
 		time_json: entry.time ? JSON.stringify(entry.time) : null,
 		priority: entry.priority,
 		data_date: entry.data_date ? entry.data_date : null,
+		// A legend written in the YAML wins over the one found on the server.
+		legend_url: entry.legend_url ?? legends[entry.id] ?? null,
 		health_status: healthReport?.results[entry.id]?.status ?? 'ok',
 		health_checked_at:
 			healthReport && healthReport.results[entry.id]
@@ -577,6 +591,7 @@ const CATALOG_SCHEMA_SQL = `
 		time_json TEXT,
 		priority INTEGER NOT NULL DEFAULT 0,
 		data_date TEXT,
+		legend_url TEXT,
 		health_status TEXT NOT NULL DEFAULT 'ok',
 		health_checked_at TEXT,
 		synonym_terms_id INTEGER NOT NULL REFERENCES search_terms(id),
@@ -621,7 +636,8 @@ const CATALOG_SCHEMA_SQL = `
 		d.health_checked_at AS health_checked_at,
 		d.layer AS layer,
 		d.geometry_type AS geometry_type,
-		d.time_json AS time_json
+		d.time_json AS time_json,
+		d.legend_url AS legend_url
 	FROM sources_data d;
 
 	CREATE VIEW sources_fts_content AS
@@ -693,14 +709,14 @@ function writeCatalogDatabase(sqlitePath: string, rows: Array<CompiledCatalogRow
 			min_x, min_y, max_x, max_y, area_deg2, footprint_id, tags_json,
 			license, attribution, style_id, min_zoom, max_zoom,
 			archive_target, layer, geometry_type, time_json,
-			priority, data_date, health_status, health_checked_at,
+			priority, data_date, legend_url, health_status, health_checked_at,
 			synonym_terms_id, country_terms_id, search_local, fts_tags, fts_i18n
 		) VALUES (
 			@id, @name, @description, @i18n_json, @type, @category, @url, @crs, @country_iso,
 			@min_x, @min_y, @max_x, @max_y, @area_deg2, @footprint_id, @tags_json,
 			@license, @attribution, @style_id, @min_zoom, @max_zoom,
 			@archive_target, @layer, @geometry_type, @time_json,
-			@priority, @data_date, @health_status, @health_checked_at,
+			@priority, @data_date, @legend_url, @health_status, @health_checked_at,
 			@synonym_terms_id, @country_terms_id, @search_local, @fts_tags, @fts_i18n
 		)
 	`)
@@ -780,6 +796,7 @@ function writeCatalogDatabase(sqlitePath: string, rows: Array<CompiledCatalogRow
 				time_json: row.time_json,
 				priority: row.priority,
 				data_date: row.data_date,
+				legend_url: row.legend_url,
 				health_status: row.health_status,
 				health_checked_at: row.health_checked_at,
 				synonym_terms_id: synonymTermsId,
@@ -821,6 +838,7 @@ export function buildCatalog(options: BuildOptions = {}): BuildResult {
 	const countryIndex = loadCountryIndex(assetsDir)
 	const countryPolygons = loadCountryGeometries(assetsDir, countryIndex)
 	const healthReport = loadHealthReport(distDir)
+	const legends = loadLegendIndex(assetsDir)
 
 	const { entries, fileCount } = loadCatalogEntries(sourcesDir, countryIndex)
 	if (!options.quiet && !fs.existsSync(path.join(sourcesDir, GENERATED_DIR_NAME))) {
@@ -830,7 +848,14 @@ export function buildCatalog(options: BuildOptions = {}): BuildResult {
 	}
 
 	const compiledRows = entries.map(function compileEntry(entry) {
-		return compileCatalogEntry(entry, assetsDir, synonyms, countryPolygons, healthReport)
+		return compileCatalogEntry(
+			entry,
+			assetsDir,
+			synonyms,
+			countryPolygons,
+			healthReport,
+			legends,
+		)
 	})
 
 	const sqlitePath = path.join(distDir, 'catalog.sqlite')
@@ -881,6 +906,7 @@ export function buildCatalog(options: BuildOptions = {}): BuildResult {
 			time: row.time_json ? (JSON.parse(row.time_json) as TimeSettings) : null,
 			priority: row.priority,
 			data_date: row.data_date,
+			legend_url: row.legend_url,
 			health_status: row.health_status,
 			health_checked_at: row.health_checked_at,
 		}

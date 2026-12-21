@@ -1019,3 +1019,11 @@ kbd {
 		max-width: none;
 	}
 }
+
+.modal-legend {
+	display: block;
+	max-width: 100%;
+	max-height: 320px;
+	background: #fff;
+	border-radius: 4px;
+}

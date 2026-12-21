@@ -155,6 +155,8 @@ class GeostrataShareDialog(QDialog):
             return "cog"
         if source.lower().endswith(".fgb"):
             return "fgb"
+        if ".pmtiles" in source.lower():
+            return "pmtiles"
         return "geojson"
 
     def _compute_layer_bbox_4326(self, layer: QgsMapLayer) -> List[float]:

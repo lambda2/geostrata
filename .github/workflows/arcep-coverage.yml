@@ -1,0 +1,143 @@
+name: Arcep mobile coverage to PMTiles
+
+# Arcep publishes its theoretical 4G coverage ("Mon réseau mobile") each quarter as one 7z
+# GeoPackage per operator (100 to 350 MB, quarter in the file name). Neither QGIS nor a browser
+# can stream that, so this workflow converts each file to PMTiles and uploads it to the
+# `data-arcep-coverage` release under a stable name, which the `fr-arcep-4g-*` catalog entries
+# point to. It runs weekly and does nothing until Arcep publishes a new quarter.
+
+on:
+  schedule:
+    - cron: '0 5 * * 2'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Convert again even if the release already holds the latest quarter
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+env:
+  RELEASE_TAG: data-arcep-coverage
+  ARCEP_BUCKET: https://arcep.s3.rbx.io.cloud.ovh.net
+  ARCEP_PREFIX: mobile/couvertures_theoriques
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      quarter: ${{ steps.latest.outputs.quarter }}
+      needed: ${{ steps.compare.outputs.needed }}
+    steps:
+      - name: Find the latest quarter with mainland 4G files
+        id: latest
+        run: |
+          set -euo pipefail
+          quarters=$(curl -fsS "$ARCEP_BUCKET/?list-type=2&prefix=$ARCEP_PREFIX/&delimiter=/" \
+            | grep -o "<Prefix>$ARCEP_PREFIX/[0-9]\{4\}_T[1-4]/</Prefix>" \
+            | sed -E 's#.*/([0-9]{4}_T[1-4])/.*#\1#' | sort -r)
+          for q in $quarters; do
+            count=$(curl -fsS "$ARCEP_BUCKET/?list-type=2&prefix=$ARCEP_PREFIX/$q/Metropole/00_Metropole/" \
+              | grep -o "_4G_data\.gpkg\.7z</Key>" | wc -l)
+            if [ "$count" -eq 4 ]; then
+              echo "quarter=$q" >> "$GITHUB_OUTPUT"
+              echo "Latest complete quarter: $q"
+              exit 0
+            fi
+          done
+          echo "No quarter with the four mainland 4G files" >&2
+          exit 1
+
+      - name: Compare with the release
+        id: compare
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QUARTER: ${{ steps.latest.outputs.quarter }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          set -euo pipefail
+          current=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body 2>/dev/null \
+            | grep -o '[0-9]\{4\}_T[1-4]' | head -1 || true)
+          echo "Release holds: ${current:-nothing}"
+          if [ "$current" != "$QUARTER" ] || [ "$FORCE" = "true" ]; then
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  convert:
+    needs: check
+    if: needs.check.outputs.needed == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { code: OF, slug: orange }
+          - { code: SFR0, slug: sfr }
+          - { code: BOUY, slug: bouygues }
+          - { code: FREE, slug: free }
+    steps:
+      - name: Install GDAL (PMTiles writer, 3.8+) and 7-Zip
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gdal-bin p7zip-full
+          ogrinfo --formats | grep -q PMTiles
+
+      - name: Download and extract
+        env:
+          QUARTER: ${{ needs.check.outputs.quarter }}
+        run: |
+          set -euo pipefail
+          name="${QUARTER}_couv_Metropole_${{ matrix.code }}_4G_data.gpkg"
+          curl -fsS --retry 3 -o in.7z "$ARCEP_BUCKET/$ARCEP_PREFIX/$QUARTER/Metropole/00_Metropole/$name.7z"
+          7z x -y in.7z > /dev/null
+          rm in.7z
+          mv "$name" in.gpkg
+          ogrinfo -so in.gpkg couverture | grep -E 'Feature Count|niveau'
+
+      - name: Convert to PMTiles
+        run: |
+          set -euo pipefail
+          # Only `niveau` is kept (TBC very good, BC good, CL limited): the other fields
+          # repeat the operator, technology and date of the whole file. Clients overzoom
+          # past z11, which matches the precision of Arcep's maps.
+          ogr2ogr -f PMTiles "arcep-4g-${{ matrix.slug }}.pmtiles" in.gpkg couverture \
+            -t_srs EPSG:3857 -select niveau -nln couverture \
+            -dsco MINZOOM=4 -dsco MAXZOOM=11 \
+            -dsco NAME="Arcep 4G ${{ matrix.slug }}" -dsco DESCRIPTION="© Arcep, Mon réseau mobile"
+          ogrinfo -so "arcep-4g-${{ matrix.slug }}.pmtiles" couverture | grep 'Feature Count' || true
+          ls -l "arcep-4g-${{ matrix.slug }}.pmtiles"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arcep-4g-${{ matrix.slug }}
+          path: arcep-4g-${{ matrix.slug }}.pmtiles
+          retention-days: 3
+          compression-level: 0
+
+  publish:
+    needs: [check, convert]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: arcep-4g-*
+          merge-multiple: true
+
+      - name: Upload to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QUARTER: ${{ needs.check.outputs.quarter }}
+        run: |
+          set -euo pipefail
+          body="Arcep theoretical 4G coverage, mainland France, quarter $QUARTER, converted to PMTiles by .github/workflows/arcep-coverage.yml. Source: Arcep, Mon réseau mobile (Licence Ouverte / Etalab 2.0)."
+          if ! gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --title "Arcep mobile coverage (PMTiles)" \
+              --notes "$body" --latest=false
+          fi
+          gh release upload "$RELEASE_TAG" arcep-4g-*.pmtiles --repo "$GITHUB_REPOSITORY" --clobber
+          gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --notes "$body"

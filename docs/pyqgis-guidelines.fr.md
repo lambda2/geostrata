@@ -67,6 +67,7 @@ L'interface graphique de QGIS ne doit **jamais** geler :
 | `wmts` avec une dimension | `wms` | `QgsRasterLayer` | ajoute `tileDimensions=TIME%3D<valeur>` |
 | `cog` / `vrt` | `gdal` | `QgsRasterLayer` | `/vsicurl/https://...` |
 | `fgb` | `ogr` | `QgsVectorLayer` | `/vsicurl/https://...[\|layername=<couche>][\|geometrytype=Point/LineString/Polygon]` |
+| `pmtiles` | `ogr` | `QgsVectorLayer` | `/vsicurl/https://...[\|layername=<couche>]\|option:ZOOM_LEVEL_AUTO=YES` |
 | `geojson` | `ogr` | `QgsVectorLayer` | `<fichier en cache>[\|geometrytype=...]` (`/vsicurl/https://...` sur le chemin synchrone) |
 | `archive` | `ogr` / `gdal` | `QgsVectorLayer` / `QgsRasterLayer` | `<cible extraite en cache>[\|layername=<couche>][\|geometrytype=...]` (`/vsizip//vsicurl/<url>/<cible>` sur le chemin synchrone) |
 | `arcgisfeatureserver` | `arcgisfeatureserver` | `QgsVectorLayer` | `url='<point d'accès de la couche>'` |

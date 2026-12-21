@@ -21,6 +21,7 @@ FORMAT_LABELS: Dict[str, str] = {
     "cog": N_("Cloud Optimized GeoTIFF (raster)"),
     "vrt": N_("GDAL virtual raster (VRT)"),
     "fgb": N_("FlatGeobuf (vector)"),
+    "pmtiles": N_("PMTiles (vector tiles)"),
     "geojson": N_("GeoJSON (vector)"),
     "vectortile": N_("Vector tiles"),
     "overpass": N_("OpenStreetMap Overpass query (vector)"),
@@ -119,8 +120,15 @@ def build_details_html(
         for label, value in describe_entry(entry, country_name)
     )
     description = html.escape(entry.localized_description())
+    legend = (
+        f"<p><a href='{html.escape(entry.legend_url, quote=True)}'>"
+        f"{html.escape(tr('Open the legend'))}</a></p>"
+        if entry.legend_url
+        else ""
+    )
     return (
         f"<p><b>{html.escape(entry.localized_name())}</b></p>"
         + (f"<p>{description}</p>" if description else "")
         + f"<table cellspacing='2'>{rows}</table>"
+        + legend
     )

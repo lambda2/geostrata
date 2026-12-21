@@ -90,7 +90,8 @@ SELECT
 	d.health_checked_at AS health_checked_at,
 	d.layer AS layer,
 	d.geometry_type AS geometry_type,
-	d.time_json AS time_json
+	d.time_json AS time_json,
+	d.legend_url AS legend_url
 FROM sources_data d;
 ```
 
@@ -154,6 +155,16 @@ Une couche qui a un `country_iso` et ni `bbox` ni `geom_wkt` (toutes les entrée
 
 Avant ces contours, une telle couche utilisait le rectangle englobant de son pays : les couches de Tanzanie ou des Kiribati passaient donc le test d'intersection au-dessus de Goma.
 
+### 2.5. Légendes
+
+`legend_url` est l'adresse d'une image (PNG, JPEG ou SVG) qui explique les couleurs d'une couche raster. Un `legend_url` écrit dans le YAML d'une source l'emporte ; sinon le build la prend dans `assets/legends.json`, généré par `npm run refresh:legends` (après `npm run build`, car il lit `dist/catalog.json`) :
+
+- `wms` : le `LegendURL` du style demandé dans `GetCapabilities`, sinon une requête `GetLegendGraphic` ;
+- `wmts`, et tuiles `xyz` servies par un WMTS RESTful (`.../wmts/<jeu>/<variante>/<Couche>/<Style>/...`, la forme de NASA GIBS) : le `LegendURL` du style dans le document de capacités ; un PNG passe avant un SVG, une légende verticale avant une horizontale ;
+- chaque adresse est téléchargée une fois et gardée seulement si elle répond 200 avec une image ; les couches `imagery` (leurs serveurs ne listent que les bandes RVB) et les images connues « aucune légende disponible » sont écartées.
+
+Les couches vecteur n'ont pas de `legend_url` : leur légende vient de leur style (`style_qml`).
+
 ---
 
 ## 3. Moteur de Recherche : Candidats (R-Tree + FTS5), puis Classement
@@ -180,7 +191,7 @@ WHERE f.sources_fts MATCH :fts_query
 - Il n'y a **ni `ORDER BY` ni `LIMIT`** en SQL : tous les candidats sont lus (quelques centaines de lignes au plus, environ 1 ms) puis classés en Python.
 - Si l'utilisateur inclut le modificateur `!global` dans sa requête, la clause sur `sources_rtree` est omise. Sans aucun mot, la jointure FTS est omise (mode exploration).
 - Si SQLite a été compilé sans FTS5 (ou si le catalogue n'a pas de table `sources_fts` utilisable), le filtre devient `s.search_text LIKE '% mot%'` et le même classement s'applique aux champs retrouvés dans `search_text`. Ce n'est pas un cas marginal : le Python fourni avec QGIS 4.2 pour macOS dispose de R-Tree mais pas de FTS5 ; les deux chemins sont donc couverts par les tests unitaires et donnent le même ordre.
-- Les colonnes optionnelles sont détectées avec `PRAGMA table_info(sources)` et prennent une valeur par défaut si elles sont absentes (catalogues anciens ou tiers) : `i18n_json` (`{}`), `priority` (`0`), `data_date` (`NULL`), `health_checked_at` (`NULL`), `layer` (`NULL`), `geometry_type` (`NULL`), `time_json` (`NULL`). `PRAGMA table_info` fonctionne aussi quand `sources` est une vue, et les résultats sont dédoublonnés par `id` (une source peut correspondre par plusieurs boîtes du R-Tree).
+- Les colonnes optionnelles sont détectées avec `PRAGMA table_info(sources)` et prennent une valeur par défaut si elles sont absentes (catalogues anciens ou tiers) : `i18n_json` (`{}`), `priority` (`0`), `data_date` (`NULL`), `health_checked_at` (`NULL`), `layer` (`NULL`), `geometry_type` (`NULL`), `time_json` (`NULL`), `legend_url` (`NULL`). `PRAGMA table_info` fonctionne aussi quand `sources` est une vue, et les résultats sont dédoublonnés par `id` (une source peut correspondre par plusieurs boîtes du R-Tree).
 
 ### 3.2. Formule de classement
 
@@ -247,7 +258,7 @@ Chaque côté se replie sur l'anglais indépendamment : l'interface s'il n'exist
 | :--- | :--- | :--- |
 | `archive` (ZIP) | Téléchargé une fois, cible extraite, ouvert localement | Un ZIP n'a pas d'accès direct : via `/vsizip//vsicurl/`, GDAL relit le flux compressé à chaque déplacement (des minutes pour 100 Mo). |
 | `geojson` | Téléchargé une fois, ouvert localement | Le document entier doit être récupéré et analysé avant que la couche existe. |
-| `fgb`, `cog`, `vrt` | Lus en flux avec `/vsicurl/`, comme avant | Conçus pour les requêtes HTTP partielles (index spatial, tuiles internes, aperçus) : seule l'emprise visible est lue, quelle que soit la taille. Télécharger un COG de plusieurs gigaoctets serait un mauvais choix par défaut ; Maj+Entrée enregistre l'emprise courante. |
+| `fgb`, `pmtiles`, `cog`, `vrt` | Lus en flux avec `/vsicurl/`, comme avant | Conçus pour les requêtes HTTP partielles (index spatial, tuiles internes, aperçus) : seule l'emprise visible est lue, quelle que soit la taille. Télécharger un COG de plusieurs gigaoctets serait un mauvais choix par défaut ; Maj+Entrée enregistre l'emprise courante. |
 | Services (WMS, WMTS, WFS, XYZ, tuiles vectorielles, ArcGIS) | Requêtes du fournisseur | Rien à télécharger. |
 
 La règle dépend du format, pas de la taille : la taille est inconnue avant la première réponse, et pour un petit fichier le chemin en arrière-plan se termine en bien moins d'une seconde.

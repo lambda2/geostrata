@@ -66,7 +66,7 @@ Country codes and names come from `assets/polygons/country-index.json`, and the 
 | `name` | `string` | Yes | Default English title displayed in QGIS (`Ctrl+K`). |
 | `description` | `string` | No | Default English dataset description (indexed in FTS5). |
 | `i18n` | `Record<string, { name?: string, description?: string }>` | No | Localized translations keyed by 2-letter language code (e.g. `i18n.fr.name`, `i18n.fr.description`). All translated strings are also indexed in FTS5. |
-| `type` | `SourceType` | Yes | `'xyz' \| 'tms' \| 'wms' \| 'wmts' \| 'wfs' \| 'vectortile' \| 'cog' \| 'vrt' \| 'fgb' \| 'geojson' \| 'archive' \| 'overpass' \| 'arcgisfeatureserver' \| 'arcgismapserver'` |
+| `type` | `SourceType` | Yes | `'xyz' \| 'tms' \| 'wms' \| 'wmts' \| 'wfs' \| 'vectortile' \| 'cog' \| 'vrt' \| 'fgb' \| 'pmtiles' \| 'geojson' \| 'archive' \| 'overpass' \| 'arcgisfeatureserver' \| 'arcgismapserver'` |
 | `category` | `SourceCategory` | Yes | `'basemap' \| 'elevation' \| 'hydrography' \| 'transport' \| 'admin' \| 'buildings' \| 'landuse' \| 'imagery' \| 'utilities' \| 'crisis' \| 'population' \| 'health' \| 'hazard' \| 'weather'` |
 | `url` | `string` | Yes | Stream URL, `/vsicurl/https://...` path, ArcGIS REST endpoint, or Overpass QL / tag filter expression. May contain `{time}` (section 7). |
 | `crs` | `string` | No | EPSG code (default: `'EPSG:4326'`). |
@@ -105,6 +105,14 @@ GDAL and OGR stream remote cloud-native files using HTTP `Range` requests withou
   ```yaml
   type: fgb
   url: /vsicurl/https://example.org/data/boundaries.fgb
+  ```
+
+### PMTiles (`type: pmtiles`)
+- Single-file vector tiles, read by GDAL's PMTiles driver with HTTP range requests. The plugin adds `ZOOM_LEVEL_AUTO=YES`, so a zoomed-out view reads a few low-zoom tiles instead of every tile of the highest zoom. `layer` picks the layer inside the file:
+  ```yaml
+  type: pmtiles
+  url: https://example.org/data/coverage.pmtiles
+  layer: coverage
   ```
 
 ---

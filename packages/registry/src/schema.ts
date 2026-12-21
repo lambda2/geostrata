@@ -29,6 +29,8 @@ export const SourceTypeSchema = z.enum([
 	'cog',
 	'vrt',
 	'fgb',
+	/** Single-file vector tiles (PMTiles v3) read with HTTP range requests through GDAL. */
+	'pmtiles',
 	'geojson',
 	'archive',
 	'overpass',

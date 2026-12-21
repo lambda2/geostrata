@@ -18,6 +18,7 @@ TRANSLATIONS: Dict[str, str] = {
     "Cloud Optimized GeoTIFF (raster)": "Cloud Optimized GeoTIFF (raster)",
     "GDAL virtual raster (VRT)": "Raster virtuel GDAL (VRT)",
     "FlatGeobuf (vector)": "FlatGeobuf (vecteur)",
+    "PMTiles (vector tiles)": "PMTiles (tuiles vectorielles)",
     "GeoJSON (vector)": "GeoJSON (vecteur)",
     "Vector tiles": "Tuiles vectorielles",
     "OpenStreetMap Overpass query (vector)": "Requête Overpass OpenStreetMap (vecteur)",

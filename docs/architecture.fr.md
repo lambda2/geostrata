@@ -247,7 +247,7 @@ Chaque côté se replie sur l'anglais indépendamment : l'interface s'il n'exist
 | :--- | :--- | :--- |
 | `archive` (ZIP) | Téléchargé une fois, cible extraite, ouvert localement | Un ZIP n'a pas d'accès direct : via `/vsizip//vsicurl/`, GDAL relit le flux compressé à chaque déplacement (des minutes pour 100 Mo). |
 | `geojson` | Téléchargé une fois, ouvert localement | Le document entier doit être récupéré et analysé avant que la couche existe. |
-| `fgb`, `cog`, `vrt` | Lus en flux avec `/vsicurl/`, comme avant | Conçus pour les requêtes HTTP partielles (index spatial, tuiles internes, aperçus) : seule l'emprise visible est lue, quelle que soit la taille. Télécharger un COG de plusieurs gigaoctets serait un mauvais choix par défaut ; Maj+Entrée enregistre l'emprise courante. |
+| `fgb`, `pmtiles`, `cog`, `vrt` | Lus en flux avec `/vsicurl/`, comme avant | Conçus pour les requêtes HTTP partielles (index spatial, tuiles internes, aperçus) : seule l'emprise visible est lue, quelle que soit la taille. Télécharger un COG de plusieurs gigaoctets serait un mauvais choix par défaut ; Maj+Entrée enregistre l'emprise courante. |
 | Services (WMS, WMTS, WFS, XYZ, tuiles vectorielles, ArcGIS) | Requêtes du fournisseur | Rien à télécharger. |
 
 La règle dépend du format, pas de la taille : la taille est inconnue avant la première réponse, et pour un petit fichier le chemin en arrière-plan se termine en bien moins d'une seconde.

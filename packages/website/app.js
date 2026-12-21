@@ -370,7 +370,7 @@
 			return t === 'cog' || t === 'vrt'
 		}
 		if (filterValue === 'fgb') {
-			return t === 'fgb' || t === 'geojson' || t === 'archive'
+			return t === 'fgb' || t === 'geojson' || t === 'archive' || t === 'pmtiles'
 		}
 		return t === filterValue.toLowerCase()
 	}

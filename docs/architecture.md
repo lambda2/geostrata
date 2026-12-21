@@ -247,7 +247,7 @@ Each side falls back to English independently: the interface when no dictionary 
 | :--- | :--- | :--- |
 | `archive` (ZIP) | Downloaded once, the target extracted, opened locally | A ZIP has no random access: through `/vsizip//vsicurl/` GDAL re-reads the deflate stream for every seek (minutes for 100 MB). |
 | `geojson` | Downloaded once, opened locally | The whole document must be fetched and parsed before the layer exists. |
-| `fgb`, `cog`, `vrt` | Streamed with `/vsicurl/`, as before | Built for HTTP range requests (spatial index, internal tiles, overviews): only the visible extent is read, whatever the file size. Downloading a multi-gigabyte COG would be the wrong default; Shift+Enter saves the current extent. |
+| `fgb`, `pmtiles`, `cog`, `vrt` | Streamed with `/vsicurl/`, as before | Built for HTTP range requests (spatial index, internal tiles, overviews): only the visible extent is read, whatever the file size. Downloading a multi-gigabyte COG would be the wrong default; Shift+Enter saves the current extent. |
 | Services (WMS, WMTS, WFS, XYZ, vector tiles, ArcGIS) | Provider requests | Nothing to download. |
 
 The rule is by format, not by size: the size is unknown before the first response, and for a small file the background path finishes in well under a second.

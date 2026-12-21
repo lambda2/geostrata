@@ -67,6 +67,7 @@ The QGIS main UI thread must **never** freeze:
 | `wmts` with a dimension | `wms` | `QgsRasterLayer` | adds `tileDimensions=TIME%3D<value>` |
 | `cog` / `vrt` | `gdal` | `QgsRasterLayer` | `/vsicurl/https://...` |
 | `fgb` | `ogr` | `QgsVectorLayer` | `/vsicurl/https://...[\|layername=<layer>][\|geometrytype=Point/LineString/Polygon]` |
+| `pmtiles` | `ogr` | `QgsVectorLayer` | `/vsicurl/https://...[\|layername=<layer>]\|option:ZOOM_LEVEL_AUTO=YES` |
 | `geojson` | `ogr` | `QgsVectorLayer` | `<cached file>[\|geometrytype=...]` (`/vsicurl/https://...` on the synchronous path) |
 | `archive` | `ogr` / `gdal` | `QgsVectorLayer` / `QgsRasterLayer` | `<cached extracted target>[\|layername=<layer>][\|geometrytype=...]` (`/vsizip//vsicurl/<url>/<target>` on the synchronous path) |
 | `arcgisfeatureserver` | `arcgisfeatureserver` | `QgsVectorLayer` | `url='<layer endpoint>'` |

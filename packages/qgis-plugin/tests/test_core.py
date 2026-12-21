@@ -459,6 +459,16 @@ class TestGeostrataCore(unittest.TestCase):
         self.assertEqual(fgb_spec.provider, "ogr")
         self.assertTrue(fgb_spec.uri.startswith("/vsicurl/"))
 
+        pmtiles_spec = build_provider_uri(
+            _dummy_record("pmtiles", "https://example.org/coverage.pmtiles"),
+            bbox,
+        )
+        self.assertEqual(pmtiles_spec.provider, "ogr")
+        self.assertEqual(
+            pmtiles_spec.uri,
+            "/vsicurl/https://example.org/coverage.pmtiles|option:ZOOM_LEVEL_AUTO=YES",
+        )
+
         geojson_spec = build_provider_uri(
             _dummy_record("geojson", "https://example.org/data.geojson"),
             bbox,

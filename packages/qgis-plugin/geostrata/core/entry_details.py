@@ -21,6 +21,7 @@ FORMAT_LABELS: Dict[str, str] = {
     "cog": N_("Cloud Optimized GeoTIFF (raster)"),
     "vrt": N_("GDAL virtual raster (VRT)"),
     "fgb": N_("FlatGeobuf (vector)"),
+    "pmtiles": N_("PMTiles (vector tiles)"),
     "geojson": N_("GeoJSON (vector)"),
     "vectortile": N_("Vector tiles"),
     "overpass": N_("OpenStreetMap Overpass query (vector)"),

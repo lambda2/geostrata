@@ -8,5 +8,3 @@
 #
 # Example:
 # xx-example-layer provider geo-blocks non-EU addresses, see issue #123 (2026-11)
-global-esa-worldcover-2021 VRT mosaic is served from this repo's main branch: remove this line once assets/vrt/esa-worldcover-2021-v200.vrt is merged
-fr-arcep-4g-* PMTiles published by .github/workflows/arcep-coverage.yml after this file is merged: remove this line once the data-arcep-coverage release exists (2026-12)

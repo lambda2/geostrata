@@ -21,7 +21,12 @@ from ..core.db_client import CatalogSourceRecord
 from ..core.extractor_task import launch_offline_extraction_task
 from ..core.loader_task import launch_file_load_task
 from ..core.overpass_task import launch_overpass_fetch_task
-from ..core.uri_builder import create_qgis_layer, entry_display_name, needs_local_copy
+from ..core.uri_builder import (
+    create_qgis_layer,
+    entry_display_name,
+    missing_gdal_driver,
+    needs_local_copy,
+)
 from ..i18n import get_ui_language, tr
 from .coverage_preview import (
     PREVIEW_FAILED,
@@ -205,6 +210,21 @@ def load_entry(
             tr("Offline extraction started in the background: {name}", name=title_str),
         )
         return task
+
+    missing_driver = missing_gdal_driver(entry)
+    if missing_driver is not None:
+        push_message(
+            iface,
+            tr(
+                "{name} needs GDAL {version} or later (driver {driver}): update QGIS to load it.",
+                name=title_str,
+                version=missing_driver[1],
+                driver=missing_driver[0],
+            ),
+            level=Qgis.MessageLevel.Warning,
+            duration=8,
+        )
+        return None
 
     if needs_local_copy(entry):
         # ZIP archives and GeoJSON documents: background download into the file cache,

@@ -63,6 +63,7 @@ from geostrata.core.uri_builder import (  # noqa: E402
     build_overpass_ql,
     build_provider_uri,
     entry_time_value,
+    missing_gdal_driver,
     needs_local_copy,
     resolve_time_value,
 )
@@ -878,6 +879,22 @@ class TestEntryDetails(unittest.TestCase):
         self.assertIn("État du lien", html_fr)
         self.assertIn("Monde entier", html_fr)
         self.assertNotIn("légende", html_fr)
+
+    def test_pmtiles_needs_the_gdal_driver(self) -> None:
+        import types
+        from unittest import mock
+
+        pmtiles = _dummy_record("pmtiles", "https://example.org/coverage.pmtiles")
+        fgb = _dummy_record("fgb", "https://example.org/adm0.fgb")
+        for drivers, expected in ((set(), ("PMTiles", "3.8")), ({"PMTiles"}, None)):
+            fake_gdal = types.SimpleNamespace(
+                GetDriverByName=lambda name, drivers=drivers: object() if name in drivers else None
+            )
+            fake_osgeo = types.ModuleType("osgeo")
+            fake_osgeo.gdal = fake_gdal  # type: ignore[attr-defined]
+            with mock.patch.dict(sys.modules, {"osgeo": fake_osgeo, "osgeo.gdal": fake_gdal}):
+                self.assertEqual(missing_gdal_driver(pmtiles), expected)
+                self.assertIsNone(missing_gdal_driver(fgb))
 
     def test_details_link_to_the_legend(self) -> None:
         record = _dummy_record(

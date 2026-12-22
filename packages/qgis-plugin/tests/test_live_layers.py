@@ -774,8 +774,16 @@ class LayerChecker:
         try:
             entry = self.make_record(row)
             source_type = entry.type.lower()
+            missing_driver = self._uri_builder.missing_gdal_driver(entry)
             if source_type == "overpass":
                 self._check_overpass(entry, result, overpass_live)
+            elif missing_driver is not None:
+                # The plugin refuses to load these layers here (opening them crashes QGIS).
+                result["status"] = STATUS_SKIPPED
+                result["reason"] = "gdal_driver_missing"
+                result["detail"] = (
+                    f"GDAL driver {missing_driver[0]} missing (GDAL {missing_driver[1]}+ needed)"
+                )
             else:
                 bbox = (entry.min_x, entry.min_y, entry.max_x, entry.max_y)
                 layer, spec = self._uri_builder.create_qgis_layer(entry, bbox)

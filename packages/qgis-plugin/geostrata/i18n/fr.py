@@ -37,6 +37,7 @@ TRANSLATIONS: Dict[str, str] = {
     "Coverage": "Couverture",
     "Data date": "Date des données",
     "Open the legend": "Ouvrir la légende",
+    "{name} needs GDAL {version} or later (driver {driver}): update QGIS to load it.": "{name} demande GDAL {version} ou plus récent (pilote {driver}) : mettez QGIS à jour pour la charger.",
     "Link status": "État du lien",
     "Working": "Fonctionnel",
     "Not checked yet": "Pas encore vérifié",

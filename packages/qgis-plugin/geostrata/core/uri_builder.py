@@ -612,6 +612,26 @@ def _assign_declared_crs_if_missing(layer: Any, entry: CatalogSourceRecord) -> N
         note_ignored(error)
 
 
+# GDAL drivers a source type needs and that older QGIS builds lack. QGIS 3.28
+# ships GDAL builds without PMTiles (GDAL 3.8+), and opening such a file there
+# crashes QGIS instead of failing cleanly.
+_REQUIRED_GDAL_DRIVERS: Dict[str, Tuple[str, str]] = {
+    "pmtiles": ("PMTiles", "3.8"),
+}
+
+
+def missing_gdal_driver(entry: CatalogSourceRecord) -> Optional[Tuple[str, str]]:
+    """Return ``(driver, minimum GDAL version)`` when this GDAL cannot read the entry."""
+    required = _REQUIRED_GDAL_DRIVERS.get(entry.type.lower())
+    if required is None:
+        return None
+    try:
+        from osgeo import gdal
+    except ImportError:
+        return required
+    return required if gdal.GetDriverByName(required[0]) is None else None
+
+
 def create_qgis_layer(
     entry: CatalogSourceRecord,
     canvas_bbox_4326: Optional[Tuple[float, float, float, float]] = None,
